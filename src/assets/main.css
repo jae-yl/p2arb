@@ -1,35 +1,75 @@
-@import './base.css';
+:root {
+  --bg-canvas: #0b0d12;
+  --bg-surface: #121620;
+  --bg-surface-elevated: #181e2c;
+  --bg-surface-hover: #1e2638;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(212, 168, 83, 0.35);
+
+  --text-primary: #eef2f8;
+  --text-secondary: #9aa7bd;
+  --text-muted: #68758d;
+
+  --accent-gold: #d9ae5b;
+  --accent-gold-soft: rgba(217, 174, 91, 0.14);
+  --accent-gold-hover: #e7c072;
+  --accent-cyan: #58b9e6;
+  --accent-cyan-soft: rgba(88, 185, 230, 0.14);
+  --accent-green: #4ade80;
+  --accent-green-soft: rgba(74, 222, 128, 0.14);
+  --accent-amber: #fbbf24;
+  --accent-red: #f87171;
+  --accent-red-soft: rgba(248, 113, 113, 0.14);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 15% -10%, rgba(217, 174, 91, 0.08), transparent 42%),
+    radial-gradient(circle at 85% 0%, rgba(88, 185, 230, 0.06), transparent 36%),
+    var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  min-height: 100vh;
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
-
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
-  }
+.mono {
+  font-family: var(--font-mono);
 }

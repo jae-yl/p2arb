@@ -15,4 +15,22 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    proxy: {
+      '/api/currency-exchange': {
+        target: 'https://web.poecdn.com',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
+  preview: {
+    proxy: {
+      '/api/currency-exchange': {
+        target: 'https://web.poecdn.com',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
 })
