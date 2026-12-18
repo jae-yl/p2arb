@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import ArbitrageSection from '@/components/ArbitrageSection.vue'
+import LowVolArbitrageSection from '@/components/LowVolArbitrageSection.vue'
 import MarketControls from '@/components/MarketControls.vue'
 import MarketsTable from '@/components/MarketsTable.vue'
 import PriceHistorySection from '@/components/PriceHistorySection.vue'
@@ -9,7 +10,7 @@ import { ALL_LEAGUES, useMarketsStore } from '@/stores/markets'
 import { formatInteger, formatUtcHourWindow } from '@/utils/itemFormatter'
 
 const store = useMarketsStore()
-const activeTab = ref<'arbitrage' | 'markets' | 'history'>('arbitrage')
+const activeTab = ref<'arbitrage' | 'low-vol' | 'markets' | 'history'>('arbitrage')
 
 const snapshotWindowLabel = computed(() => {
   if (store.snapshotTimestamp === null) return '—'
@@ -106,6 +107,16 @@ onMounted(() => {
       <button
         type="button"
         class="tab-btn"
+        :class="{ active: activeTab === 'low-vol' }"
+        @click="activeTab = 'low-vol'"
+      >
+        <span>Low-Vol Tracker</span>
+        <span class="tab-count mono tabular-nums">Top 10</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
         :class="{ active: activeTab === 'markets' }"
         @click="activeTab = 'markets'"
       >
@@ -150,6 +161,12 @@ onMounted(() => {
         @update:sort-by="store.arbSortBy = $event"
         @apply-overrides="store.applyLegOverrides($event)"
         @clear-overrides="store.clearAllOverrides()"
+      />
+
+      <LowVolArbitrageSection
+        v-else-if="activeTab === 'low-vol'"
+        :app-leagues="store.leagues"
+        :selected-app-league="store.selectedLeague"
       />
 
       <template v-else-if="activeTab === 'markets'">
