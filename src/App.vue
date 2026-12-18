@@ -3,12 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import ArbitrageSection from '@/components/ArbitrageSection.vue'
 import MarketControls from '@/components/MarketControls.vue'
 import MarketsTable from '@/components/MarketsTable.vue'
+import PriceHistorySection from '@/components/PriceHistorySection.vue'
 import RefreshTimer from '@/components/RefreshTimer.vue'
 import { ALL_LEAGUES, useMarketsStore } from '@/stores/markets'
 import { formatInteger, formatUtcHourWindow } from '@/utils/itemFormatter'
 
 const store = useMarketsStore()
-const activeTab = ref<'arbitrage' | 'markets'>('arbitrage')
+const activeTab = ref<'arbitrage' | 'markets' | 'history'>('arbitrage')
 
 const snapshotWindowLabel = computed(() => {
   if (store.snapshotTimestamp === null) return '—'
@@ -116,6 +117,16 @@ onMounted(() => {
           {{ store.liveOverrideCount }} Live
         </span>
       </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        :class="{ active: activeTab === 'history' }"
+        @click="activeTab = 'history'"
+      >
+        <span>Price History</span>
+        <span class="tab-count mono tabular-nums">7d · 30</span>
+      </button>
     </nav>
 
     <main class="main-content">
@@ -141,7 +152,7 @@ onMounted(() => {
         @clear-overrides="store.clearAllOverrides()"
       />
 
-      <template v-else>
+      <template v-else-if="activeTab === 'markets'">
         <MarketControls
           :leagues="store.leagues"
           :total-all-leagues="store.markets.length"
@@ -172,6 +183,12 @@ onMounted(() => {
           @clear-override="store.clearMarketOverride"
         />
       </template>
+
+      <PriceHistorySection
+        v-else
+        :app-leagues="store.leagues"
+        :selected-app-league="store.selectedLeague"
+      />
     </main>
   </div>
 </template>

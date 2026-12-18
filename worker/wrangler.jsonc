@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "poe2-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  "d1_databases": [
+    {
+      "binding": "poe2_prices",
+      "database_name": "poe2-prices",
+      "database_id": "4ef4e5c0-92b6-46f9-8f44-b46767d4b26c"
+    }
+  ],
+  "triggers": {
+    "crons": ["5 * * * *"]
+  }
+}
