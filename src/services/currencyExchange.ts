@@ -1,7 +1,9 @@
 import type { CurrencyExchangeApiResponse } from '@/types/markets'
 
 export const PUBLIC_ENDPOINT_DISPLAY = 'https://web.poecdn.com/api/currency-exchange/poe2'
-const API_PROXY_BASE = '/api/currency-exchange/poe2'
+const API_PROXY_BASE = import.meta.env.DEV
+  ? '/api/currency-exchange/poe2'
+  : PUBLIC_ENDPOINT_DISPLAY
 const HOUR_SECONDS = 3600
 
 export interface FetchSnapshotResult {
