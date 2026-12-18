@@ -27,32 +27,57 @@ const validPoints = computed(() =>
   ),
 )
 
-const averageRate = computed<number | null>(() => {
+const rawAverageRate = computed<number | null>(() => {
   const pts = validPoints.value
   if (pts.length === 0) return null
   const sum = pts.reduce((acc, p) => acc + p.avg_rate, 0)
   return sum / pts.length
 })
 
+/**
+ * When the forward rate is < 1 (e.g. 0.002 Divine per Exalted), invert it to show the
+ * human-readable count of `fromCurrency` needed for 1 `toCurrency` (e.g. 500 Exalted),
+ * while keeping the small decimal in parentheses.
+ */
+const isInvertedDisplay = computed(() => rawAverageRate.value !== null && rawAverageRate.value < 1)
+
+const displayUnit = computed(() =>
+  isInvertedDisplay.value ? props.fromCurrency.shortName : props.toCurrency.shortName,
+)
+
+const displayPoints = computed(() =>
+  validPoints.value.map((p) => ({
+    ...p,
+    displayRate: isInvertedDisplay.value ? 1 / p.avg_rate : p.avg_rate,
+  })),
+)
+
+const averageRate = computed<number | null>(() => {
+  const pts = displayPoints.value
+  if (pts.length === 0) return null
+  const sum = pts.reduce((acc, p) => acc + p.displayRate, 0)
+  return sum / pts.length
+})
+
 const latestPoint = computed(() => {
-  const pts = validPoints.value
+  const pts = displayPoints.value
   return pts.length > 0 ? pts[pts.length - 1] : null
 })
 
 const deltaVsAvgPercent = computed<number | null>(() => {
   if (averageRate.value === null || !latestPoint.value) return null
-  return ((latestPoint.value.avg_rate - averageRate.value) / averageRate.value) * 100
+  return ((latestPoint.value.displayRate - averageRate.value) / averageRate.value) * 100
 })
 
 const yBounds = computed(() => {
-  const pts = validPoints.value
+  const pts = displayPoints.value
   if (pts.length === 0) return { min: 0, max: 1 }
 
   let min = Infinity
   let max = -Infinity
   for (const p of pts) {
-    if (p.avg_rate < min) min = p.avg_rate
-    if (p.avg_rate > max) max = p.avg_rate
+    if (p.displayRate < min) min = p.displayRate
+    if (p.displayRate > max) max = p.displayRate
   }
 
   if (min === max) {
@@ -69,7 +94,7 @@ const yBounds = computed(() => {
 })
 
 const xBounds = computed(() => {
-  const pts = validPoints.value
+  const pts = displayPoints.value
   if (pts.length === 0) return { min: 0, max: 1 }
   return {
     min: pts[0]!.timestamp,
@@ -78,7 +103,7 @@ const xBounds = computed(() => {
 })
 
 const plottedPoints = computed(() => {
-  const pts = validPoints.value
+  const pts = displayPoints.value
   if (pts.length === 0) return []
 
   const { min: minX, max: maxX } = xBounds.value
@@ -91,7 +116,7 @@ const plottedPoints = computed(() => {
       pts.length === 1 || xSpan === 0
         ? PAD_LEFT + PLOT_WIDTH / 2
         : PAD_LEFT + ((p.timestamp - minX) / xSpan) * PLOT_WIDTH
-    const y = PAD_TOP + PLOT_HEIGHT - ((p.avg_rate - minY) / ySpan) * PLOT_HEIGHT
+    const y = PAD_TOP + PLOT_HEIGHT - ((p.displayRate - minY) / ySpan) * PLOT_HEIGHT
     return { x, y, point: p, idx }
   })
 })
@@ -175,14 +200,24 @@ function onPointerLeave() {
           <span class="pair-arrow">→</span>
           <span>{{ toCurrency.shortName }}</span>
         </h3>
-        <span class="pair-sub">1 {{ fromCurrency.shortName }} in {{ toCurrency.shortName }}</span>
+        <span class="pair-sub">
+          <template v-if="isInvertedDisplay">
+            {{ fromCurrency.shortName }} needed for 1 {{ toCurrency.shortName }}
+          </template>
+          <template v-else>
+            1 {{ fromCurrency.shortName }} in {{ toCurrency.shortName }}
+          </template>
+        </span>
       </div>
 
       <div class="avg-block">
         <span class="avg-label">7d Average</span>
         <span v-if="averageRate !== null" class="avg-value mono tabular-nums">
           {{ formatRate(averageRate) }}
-          <span class="avg-unit">{{ toCurrency.shortName }}</span>
+          <span class="avg-unit">{{ displayUnit }}</span>
+          <span v-if="isInvertedDisplay && rawAverageRate !== null" class="raw-decimal">
+            ({{ formatRate(rawAverageRate) }})
+          </span>
         </span>
         <span v-else class="avg-value muted mono">—</span>
       </div>
@@ -192,8 +227,11 @@ function onPointerLeave() {
       <template v-if="activePoint">
         <span class="meta-item highlight mono tabular-nums">
           {{ formatTooltipTime(activePoint.point.timestamp) }} ·
-          <strong>{{ formatRate(activePoint.point.avg_rate) }}</strong>
-          {{ toCurrency.shortName }}
+          <strong>{{ formatRate(activePoint.point.displayRate) }}</strong>
+          {{ displayUnit }}
+          <span v-if="isInvertedDisplay" class="raw-decimal">
+            ({{ formatRate(activePoint.point.avg_rate) }})
+          </span>
         </span>
         <span class="meta-item muted mono tabular-nums">
           Vol: {{ formatCompactNumber(activePoint.point.from_volume) }}
@@ -202,7 +240,10 @@ function onPointerLeave() {
 
       <template v-else-if="latestPoint">
         <span class="meta-item mono tabular-nums">
-          Latest: <strong>{{ formatRate(latestPoint.avg_rate) }}</strong>
+          Latest: <strong>{{ formatRate(latestPoint.displayRate) }}</strong>
+          <span v-if="isInvertedDisplay" class="raw-decimal">
+            ({{ formatRate(latestPoint.avg_rate) }})
+          </span>
           <span
             v-if="deltaVsAvgPercent !== null"
             class="delta-pill"
@@ -414,6 +455,13 @@ function onPointerLeave() {
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+.raw-decimal {
+  margin-left: 3px;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .meta-strip {
