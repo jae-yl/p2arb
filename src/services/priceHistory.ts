@@ -8,11 +8,11 @@ export interface TrackedCurrencyMeta {
 
 export const TRACKED_CURRENCIES: TrackedCurrencyMeta[] = [
   { key: 'divine', name: 'Divine Orb', shortName: 'Divine' },
-  { key: 'exalted', name: 'Exalted Orb', shortName: 'Exalted' },
   { key: 'chaos', name: 'Chaos Orb', shortName: 'Chaos' },
-  { key: 'regal', name: 'Regal Orb', shortName: 'Regal' },
-  { key: 'alchemy', name: 'Orb of Alchemy', shortName: 'Alchemy' },
+  { key: 'exalted', name: 'Exalted Orb', shortName: 'Exalted' },
   { key: 'chance', name: 'Orb of Chance', shortName: 'Chance' },
+  { key: 'alchemy', name: 'Orb of Alchemy', shortName: 'Alchemy' },
+  { key: 'regal', name: 'Regal Orb', shortName: 'Regal' },
 ]
 
 export const TRACKED_CURRENCY_MAP: Record<TrackedCurrencyKey, TrackedCurrencyMeta> =

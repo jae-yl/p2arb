@@ -136,7 +136,7 @@ onMounted(() => {
         @click="activeTab = 'history'"
       >
         <span>Price History</span>
-        <span class="tab-count mono tabular-nums">7d · 30</span>
+        <span class="tab-count mono tabular-nums">7d · 15</span>
       </button>
     </nav>
 

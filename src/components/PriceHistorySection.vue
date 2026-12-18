@@ -18,8 +18,7 @@ const props = defineProps<{
 }>()
 
 const selectedLeague = ref<string>('')
-const fromFilter = ref<'all' | TrackedCurrencyKey>('all')
-const toFilter = ref<'all' | TrackedCurrencyKey>('all')
+const currencyFilter = ref<'all' | TrackedCurrencyKey>('all')
 const hideEmptyPairs = ref(false)
 
 const rows = ref<PriceHistoryRow[]>([])
@@ -61,11 +60,17 @@ const groupedByPair = computed(() => {
 
 const pairSeriesList = computed<DirectedPairSeries[]>(() => {
   const list: DirectedPairSeries[] = []
-  for (const from of TRACKED_CURRENCIES) {
-    if (fromFilter.value !== 'all' && from.key !== fromFilter.value) continue
-    for (const to of TRACKED_CURRENCIES) {
-      if (from.key === to.key) continue
-      if (toFilter.value !== 'all' && to.key !== toFilter.value) continue
+  for (let i = 0; i < TRACKED_CURRENCIES.length; i++) {
+    const from = TRACKED_CURRENCIES[i]!
+    for (let j = i + 1; j < TRACKED_CURRENCIES.length; j++) {
+      const to = TRACKED_CURRENCIES[j]!
+      if (
+        currencyFilter.value !== 'all' &&
+        from.key !== currencyFilter.value &&
+        to.key !== currencyFilter.value
+      ) {
+        continue
+      }
       const id = `${from.key}->${to.key}`
       const points = groupedByPair.value.get(id) ?? []
       if (hideEmptyPairs.value && points.length === 0) continue
@@ -179,8 +184,8 @@ onBeforeUnmount(() => {
       <div class="callout-content">
         <strong class="callout-title">7-Day Hourly Exchange Rate History (D1 Database)</strong>
         <p class="callout-desc">
-          Tracks all 30 directed market ratios between
-          <strong>Divine, Exalted, Chaos, Regal, Alchemy, and Chance</strong> over the past 168
+          Tracks all 15 unique market pairs between
+          <strong>Divine, Chaos, Exalted, Chance, Alchemy, and Regal</strong> over the past 168
           hours. The 7-day mean exchange rate is displayed at the top of each graph and plotted as
           a dashed reference line.
         </p>
@@ -221,19 +226,9 @@ onBeforeUnmount(() => {
       </label>
 
       <label class="field">
-        <span class="field-label">From Currency</span>
-        <select v-model="fromFilter" class="select-input">
-          <option value="all">All 6 Currencies</option>
-          <option v-for="c in TRACKED_CURRENCIES" :key="c.key" :value="c.key">
-            {{ c.name }}
-          </option>
-        </select>
-      </label>
-
-      <label class="field">
-        <span class="field-label">To Currency</span>
-        <select v-model="toFilter" class="select-input">
-          <option value="all">All 6 Currencies</option>
+        <span class="field-label">Filter Currency</span>
+        <select v-model="currencyFilter" class="select-input">
+          <option value="all">All 6 Currencies (15 pairs)</option>
           <option v-for="c in TRACKED_CURRENCIES" :key="c.key" :value="c.key">
             {{ c.name }}
           </option>
@@ -257,7 +252,7 @@ onBeforeUnmount(() => {
     <div v-else-if="pairSeriesList.length === 0" class="state-card">
       <p class="state-title">No matching currency pairs to display</p>
       <p class="state-desc">
-        Adjust the From / To currency filters or uncheck "Hide pairs with no data".
+        Adjust the currency filter or uncheck "Hide pairs with no data".
       </p>
     </div>
 

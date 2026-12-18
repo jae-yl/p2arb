@@ -25,18 +25,21 @@ const ANCHOR_PRIORITY = {
 
 /**
  * Tracked PoE2 currencies (item metadata ID -> short key).
- * Any market pair where BOTH items are in this map is stored in both directions.
+ * Each unordered pair is stored once in canonical order:
+ * divine > chaos > exalted > chance > alchemy > regal (15 pairs total).
  */
 const TRACKED_CURRENCIES = {
-  'Metadata/Items/Currency/CurrencyAddModToRare': 'exalted',
   'Metadata/Items/Currency/CurrencyModValues': 'divine',
   'Metadata/Items/Currency/CurrencyRerollRare': 'chaos',
-  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare': 'regal',
-  'Metadata/Items/Currency/CurrencyUpgradeToRare': 'alchemy',
+  'Metadata/Items/Currency/CurrencyAddModToRare': 'exalted',
   'Metadata/Items/Currency/CurrencyUpgradeRandomly': 'chance',
+  'Metadata/Items/Currency/CurrencyUpgradeToRare': 'alchemy',
+  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare': 'regal',
 }
 
-const VALID_CURRENCY_KEYS = new Set(Object.values(TRACKED_CURRENCIES))
+const CANONICAL_CURRENCY_ORDER = ['divine', 'chaos', 'exalted', 'chance', 'alchemy', 'regal']
+const CURRENCY_RANK = Object.fromEntries(CANONICAL_CURRENCY_ORDER.map((k, idx) => [k, idx]))
+const VALID_CURRENCY_KEYS = new Set(CANONICAL_CURRENCY_ORDER)
 
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') ?? ''
@@ -294,40 +297,36 @@ async function collectHourlyPrices(env) {
     const highBase = market.highest_ratio?.[baseId] ?? 0
     const highQuote = market.highest_ratio?.[quoteId] ?? 0
 
-    // Forward direction: 1 baseKey -> X quoteKey
-    const fwdAvg = safeDiv(quoteVol, baseVol)
-    const fwdLow = safeDiv(lowQuote, lowBase)
-    const fwdHigh = safeDiv(highQuote, highBase)
-
-    // Reverse direction: 1 quoteKey -> X baseKey
-    const revAvg = safeDiv(baseVol, quoteVol)
-    const revLow = safeDiv(highBase, highQuote)
-    const revHigh = safeDiv(lowBase, lowQuote)
-
-    statements.push(
-      insertStmt.bind(
-        snapshotTimestamp,
-        market.league,
-        baseKey,
-        quoteKey,
-        fwdAvg,
-        fwdLow,
-        fwdHigh,
-        baseVol,
-        quoteVol,
-      ),
-      insertStmt.bind(
-        snapshotTimestamp,
-        market.league,
-        quoteKey,
-        baseKey,
-        revAvg,
-        revLow,
-        revHigh,
-        quoteVol,
-        baseVol,
-      ),
-    )
+    // Store only the single canonical direction where CURRENCY_RANK[from] < CURRENCY_RANK[to]
+    if (CURRENCY_RANK[baseKey] < CURRENCY_RANK[quoteKey]) {
+      statements.push(
+        insertStmt.bind(
+          snapshotTimestamp,
+          market.league,
+          baseKey,
+          quoteKey,
+          safeDiv(quoteVol, baseVol),
+          safeDiv(lowQuote, lowBase),
+          safeDiv(highQuote, highBase),
+          baseVol,
+          quoteVol,
+        ),
+      )
+    } else {
+      statements.push(
+        insertStmt.bind(
+          snapshotTimestamp,
+          market.league,
+          quoteKey,
+          baseKey,
+          safeDiv(baseVol, quoteVol),
+          safeDiv(highBase, highQuote),
+          safeDiv(lowBase, lowQuote),
+          quoteVol,
+          baseVol,
+        ),
+      )
+    }
   }
 
   // Collect high-return, low-volume (<2000) triangular arbitrage opportunities per league
