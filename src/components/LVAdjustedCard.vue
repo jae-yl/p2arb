@@ -263,6 +263,19 @@ function resetLocalEdits() {
             />
           </label>
         </div>
+
+        <div class="leg-meta mono tabular-nums">
+          <span v-if="!item.valid" class="invalid-msg">Enter positive integers</span>
+          <template v-else>
+            <span class="meta-sides">
+              1h: {{ formatCompactNumber(item.adjustedLeg.leg.fromVolume) }} →
+              {{ formatCompactNumber(item.adjustedLeg.leg.toVolume) }}
+            </span>
+            <span class="meta-vol">
+              Vol: {{ formatCompactNumber(item.adjustedLeg.leg.minLegVolume) }}
+            </span>
+          </template>
+        </div>
       </div>
     </div>
 
@@ -607,6 +620,33 @@ function resetLocalEdits() {
   padding-bottom: 6px;
   font-weight: 700;
   color: var(--text-muted);
+}
+
+.leg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.meta-sides {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-vol {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.invalid-msg {
+  color: var(--accent-red);
 }
 
 .sim-footer {

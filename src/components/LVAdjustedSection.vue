@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import LVAdjustedCard from '@/components/LVAdjustedCard.vue'
 import { ALL_LEAGUES, type LeagueSummary } from '@/stores/markets'
-import type { EnrichedMarket, FormattedItem } from '@/types/markets'
+import type { ArbitrageSortBy, EnrichedMarket, FormattedItem } from '@/types/markets'
 import { findTriangularArbitrage } from '@/utils/arbitrageFinder'
 import {
   buildLVAdjustedOpportunity,
@@ -22,6 +22,7 @@ const props = defineProps<{
 const localLeague = ref<string>(props.selectedAppLeague)
 const startItemId = ref<string | null>(null)
 const minVolume = ref<number>(10)
+const sortBy = ref<ArbitrageSortBy>('profit')
 const roundingMode = ref<RoundingMode>('strict-unit')
 const maxLotGive = ref<number>(9)
 const startBudget = ref<number>(10)
@@ -38,7 +39,7 @@ watch(
 )
 
 watch(
-  [localLeague, startItemId, minVolume, roundingMode, maxLotGive, profitableOnly],
+  [localLeague, startItemId, minVolume, sortBy, roundingMode, maxLotGive, profitableOnly],
   () => {
     visibleLimit.value = 12
   },
@@ -88,7 +89,7 @@ const allAdjusted = computed<LVAdjustedOpportunity[]>(() => {
     minVolume: minVolume.value,
     startItemId: startItemId.value,
     includeMarginal: false,
-    sortBy: 'profit',
+    sortBy: sortBy.value,
     maxResults: 150,
   })
 
@@ -98,6 +99,12 @@ const allAdjusted = computed<LVAdjustedOpportunity[]>(() => {
   return rawCandidates
     .map((opp) => buildLVAdjustedOpportunity(opp, roundingMode.value, safeLotCap, safeBudget))
     .sort((a, b) => {
+      if (sortBy.value === 'liquidity') {
+        if (b.opportunity.bottleneckVolume !== a.opportunity.bottleneckVolume) {
+          return b.opportunity.bottleneckVolume - a.opportunity.bottleneckVolume
+        }
+        return b.adjustedProfitPercent - a.adjustedProfitPercent
+      }
       if (b.adjustedProfitPercent !== a.adjustedProfitPercent) {
         return b.adjustedProfitPercent - a.adjustedProfitPercent
       }
@@ -213,6 +220,14 @@ const safeGlobalBudget = computed(() => Math.max(1, Math.floor(startBudget.value
           <option :value="10">Standard (&ge; 10)</option>
           <option :value="25">Medium (&ge; 25)</option>
           <option :value="100">High Liquidity (&ge; 100)</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Sort By</span>
+        <select v-model="sortBy" class="select-input">
+          <option value="profit">Highest Rounded Return %</option>
+          <option value="liquidity">Highest Liquidity (Vol)</option>
         </select>
       </label>
 
