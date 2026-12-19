@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import ArbitrageSection from '@/components/ArbitrageSection.vue'
 import CurrencyValueSection from '@/components/CurrencyValueSection.vue'
+import LVAdjustedSection from '@/components/LVAdjustedSection.vue'
 import LowVolArbitrageSection from '@/components/LowVolArbitrageSection.vue'
 import MarketControls from '@/components/MarketControls.vue'
 import MarketsTable from '@/components/MarketsTable.vue'
@@ -11,9 +12,9 @@ import { ALL_LEAGUES, useMarketsStore } from '@/stores/markets'
 import { formatInteger, formatUtcHourWindow } from '@/utils/itemFormatter'
 
 const store = useMarketsStore()
-const activeTab = ref<'currency-value' | 'arbitrage' | 'low-vol' | 'markets' | 'history'>(
-  'currency-value',
-)
+const activeTab = ref<
+  'currency-value' | 'arbitrage' | 'lv-adjusted' | 'low-vol' | 'markets' | 'history'
+>('currency-value')
 
 const snapshotWindowLabel = computed(() => {
   if (store.snapshotTimestamp === null) return '—'
@@ -120,6 +121,16 @@ onMounted(() => {
       <button
         type="button"
         class="tab-btn"
+        :class="{ active: activeTab === 'lv-adjusted' }"
+        @click="activeTab = 'lv-adjusted'"
+      >
+        <span>LV Adjusted Arbitrage</span>
+        <span class="tab-count mono tabular-nums">Int</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
         :class="{ active: activeTab === 'low-vol' }"
         @click="activeTab = 'low-vol'"
       >
@@ -180,6 +191,14 @@ onMounted(() => {
         @update:sort-by="store.arbSortBy = $event"
         @apply-overrides="store.applyLegOverrides($event)"
         @clear-overrides="store.clearAllOverrides()"
+      />
+
+      <LVAdjustedSection
+        v-else-if="activeTab === 'lv-adjusted'"
+        :markets="store.markets"
+        :leagues="store.leagues"
+        :selected-app-league="store.selectedLeague"
+        :is-loading="store.isLoading"
       />
 
       <LowVolArbitrageSection
