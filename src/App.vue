@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import ArbitrageSection from '@/components/ArbitrageSection.vue'
+import CurrencyValueSection from '@/components/CurrencyValueSection.vue'
 import LowVolArbitrageSection from '@/components/LowVolArbitrageSection.vue'
 import MarketControls from '@/components/MarketControls.vue'
 import MarketsTable from '@/components/MarketsTable.vue'
@@ -10,7 +11,9 @@ import { ALL_LEAGUES, useMarketsStore } from '@/stores/markets'
 import { formatInteger, formatUtcHourWindow } from '@/utils/itemFormatter'
 
 const store = useMarketsStore()
-const activeTab = ref<'arbitrage' | 'low-vol' | 'markets' | 'history'>('arbitrage')
+const activeTab = ref<'currency-value' | 'arbitrage' | 'low-vol' | 'markets' | 'history'>(
+  'currency-value',
+)
 
 const snapshotWindowLabel = computed(() => {
   if (store.snapshotTimestamp === null) return '—'
@@ -95,6 +98,16 @@ onMounted(() => {
       <button
         type="button"
         class="tab-btn"
+        :class="{ active: activeTab === 'currency-value' }"
+        @click="activeTab = 'currency-value'"
+      >
+        <span>Currency Value</span>
+        <span class="tab-count mono tabular-nums">48h</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
         :class="{ active: activeTab === 'arbitrage' }"
         @click="activeTab = 'arbitrage'"
       >
@@ -141,8 +154,14 @@ onMounted(() => {
     </nav>
 
     <main class="main-content">
+      <CurrencyValueSection
+        v-if="activeTab === 'currency-value'"
+        :app-leagues="store.leagues"
+        :selected-app-league="store.selectedLeague"
+      />
+
       <ArbitrageSection
-        v-if="activeTab === 'arbitrage'"
+        v-else-if="activeTab === 'arbitrage'"
         :opportunities="store.arbitrageOpportunities"
         :leagues="store.leagues"
         :total-all-leagues="store.markets.length"
