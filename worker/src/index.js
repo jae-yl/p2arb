@@ -233,6 +233,9 @@ function findLowVolumeArbitrageByLeague(markets) {
             rateAB: leg1.rate,
             rateBC: leg2.rate,
             rateCA: leg3.rate,
+            volAB: Math.floor(leg1.minLegVolume),
+            volBC: Math.floor(leg2.minLegVolume),
+            volCA: Math.floor(leg3.minLegVolume),
           })
         }
       }
@@ -337,8 +340,9 @@ async function collectHourlyPrices(env) {
   const lowVolInsertStmt = env.poe2_prices.prepare(
     `INSERT OR REPLACE INTO low_vol_arbitrage
       (timestamp, league, cycle_key, item_a, item_b, item_c,
-       profit_percent, bottleneck_volume, rate_ab, rate_bc, rate_ca)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       profit_percent, bottleneck_volume, rate_ab, rate_bc, rate_ca,
+       vol_ab, vol_bc, vol_ca)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
 
   let lowVolCount = 0
@@ -359,6 +363,9 @@ async function collectHourlyPrices(env) {
           cycle.rateAB,
           cycle.rateBC,
           cycle.rateCA,
+          cycle.volAB,
+          cycle.volBC,
+          cycle.volCA,
         ),
       )
     }
@@ -549,7 +556,8 @@ async function handleLowVolArbitrage(request, env, baseHeaders) {
     const placeholders = keys.map(() => '?').join(', ')
     const detailResult = await env.poe2_prices
       .prepare(
-        `SELECT cycle_key, timestamp, profit_percent, bottleneck_volume, rate_ab, rate_bc, rate_ca
+        `SELECT cycle_key, timestamp, profit_percent, bottleneck_volume,
+                rate_ab, rate_bc, rate_ca, vol_ab, vol_bc, vol_ca
          FROM low_vol_arbitrage
          WHERE league = ? AND timestamp >= ? AND cycle_key IN (${placeholders})
          ORDER BY timestamp ASC`,
@@ -593,6 +601,9 @@ async function handleLowVolArbitrage(request, env, baseHeaders) {
       latest_rate_ab: latest ? latest.rate_ab : null,
       latest_rate_bc: latest ? latest.rate_bc : null,
       latest_rate_ca: latest ? latest.rate_ca : null,
+      latest_vol_ab: latest?.vol_ab ?? null,
+      latest_vol_bc: latest?.vol_bc ?? null,
+      latest_vol_ca: latest?.vol_ca ?? null,
       appearances: details.map((d) => ({
         timestamp: d.timestamp,
         profit_percent: d.profit_percent,

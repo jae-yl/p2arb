@@ -27,6 +27,9 @@ export interface LowVolArbitrageTrade {
   latest_rate_ab: number | null
   latest_rate_bc: number | null
   latest_rate_ca: number | null
+  latest_vol_ab?: number | null
+  latest_vol_bc?: number | null
+  latest_vol_ca?: number | null
   appearances: LowVolAppearance[]
 }
 

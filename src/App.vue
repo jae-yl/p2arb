@@ -205,6 +205,7 @@ onMounted(() => {
         v-else-if="activeTab === 'low-vol'"
         :app-leagues="store.leagues"
         :selected-app-league="store.selectedLeague"
+        :markets="store.markets"
       />
 
       <template v-else-if="activeTab === 'markets'">

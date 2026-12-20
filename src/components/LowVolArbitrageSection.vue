@@ -8,6 +8,7 @@ import {
   type LowVolSortBy,
 } from '@/services/lowVolArbitrage'
 import { ALL_LEAGUES, type LeagueSummary } from '@/stores/markets'
+import type { EnrichedMarket } from '@/types/markets'
 import {
   computeTransactionGoldFee,
   formatCompactNumber,
@@ -22,6 +23,7 @@ import {
 const props = defineProps<{
   appLeagues: LeagueSummary[]
   selectedAppLeague: string
+  markets: EnrichedMarket[]
 }>()
 
 const selectedLeague = ref<string>('')
@@ -102,6 +104,32 @@ function formatRatioPair(rate: number | null): string {
   if (rate === null || !Number.isFinite(rate) || rate <= 0) return '—'
   if (rate >= 1) return `1 : ${formatRate(rate)}`
   return `${formatRate(1 / rate)} : 1`
+}
+
+const currentPairVolumeMap = computed(() => {
+  const map = new Map<string, number>()
+  for (const m of props.markets) {
+    const minVol = Math.min(m.baseVolume, m.quoteVolume)
+    const a = m.baseItem.id
+    const b = m.quoteItem.id
+    const pairKey = a < b ? `${m.league}::${a}|${b}` : `${m.league}::${b}|${a}`
+    map.set(pairKey, minVol)
+  }
+  return map
+})
+
+function resolveLegVolume(
+  storedVol: number | null | undefined,
+  league: string,
+  fromId: string,
+  toId: string,
+): number | null {
+  if (typeof storedVol === 'number' && Number.isFinite(storedVol)) {
+    return storedVol
+  }
+  const pairKey = fromId < toId ? `${league}::${fromId}|${toId}` : `${league}::${toId}|${fromId}`
+  const fallback = currentPairVolumeMap.value.get(pairKey)
+  return fallback !== undefined ? fallback : null
 }
 
 function legUnitGoldLabel(receivedItemId: string, rate: number | null): string {
@@ -416,12 +444,37 @@ onBeforeUnmount(() => {
                 {{ formatRatioPair(entry.raw.latest_rate_ab) }}
               </span>
             </div>
-            <span
-              v-if="legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab)"
-              class="leg-gold-line mono tabular-nums"
-            >
-              Gold: {{ legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab) }}
-            </span>
+            <div class="leg-meta-row mono tabular-nums">
+              <span
+                v-if="legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab)"
+                class="leg-gold-line"
+              >
+                Gold: {{ legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab) }}
+              </span>
+              <span
+                v-if="
+                  resolveLegVolume(
+                    entry.raw.latest_vol_ab,
+                    entry.raw.league,
+                    entry.itemA.id,
+                    entry.itemB.id,
+                  ) !== null
+                "
+                class="leg-vol-line"
+              >
+                Vol:
+                {{
+                  formatCompactNumber(
+                    resolveLegVolume(
+                      entry.raw.latest_vol_ab,
+                      entry.raw.league,
+                      entry.itemA.id,
+                      entry.itemB.id,
+                    )!,
+                  )
+                }}
+              </span>
+            </div>
           </div>
           <div class="leg-chip">
             <div class="leg-chip-row">
@@ -434,12 +487,37 @@ onBeforeUnmount(() => {
                 {{ formatRatioPair(entry.raw.latest_rate_bc) }}
               </span>
             </div>
-            <span
-              v-if="legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc)"
-              class="leg-gold-line mono tabular-nums"
-            >
-              Gold: {{ legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc) }}
-            </span>
+            <div class="leg-meta-row mono tabular-nums">
+              <span
+                v-if="legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc)"
+                class="leg-gold-line"
+              >
+                Gold: {{ legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc) }}
+              </span>
+              <span
+                v-if="
+                  resolveLegVolume(
+                    entry.raw.latest_vol_bc,
+                    entry.raw.league,
+                    entry.itemB.id,
+                    entry.itemC.id,
+                  ) !== null
+                "
+                class="leg-vol-line"
+              >
+                Vol:
+                {{
+                  formatCompactNumber(
+                    resolveLegVolume(
+                      entry.raw.latest_vol_bc,
+                      entry.raw.league,
+                      entry.itemB.id,
+                      entry.itemC.id,
+                    )!,
+                  )
+                }}
+              </span>
+            </div>
           </div>
           <div class="leg-chip">
             <div class="leg-chip-row">
@@ -452,12 +530,37 @@ onBeforeUnmount(() => {
                 {{ formatRatioPair(entry.raw.latest_rate_ca) }}
               </span>
             </div>
-            <span
-              v-if="legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca)"
-              class="leg-gold-line mono tabular-nums"
-            >
-              Gold: {{ legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca) }}
-            </span>
+            <div class="leg-meta-row mono tabular-nums">
+              <span
+                v-if="legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca)"
+                class="leg-gold-line"
+              >
+                Gold: {{ legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca) }}
+              </span>
+              <span
+                v-if="
+                  resolveLegVolume(
+                    entry.raw.latest_vol_ca,
+                    entry.raw.league,
+                    entry.itemC.id,
+                    entry.itemA.id,
+                  ) !== null
+                "
+                class="leg-vol-line"
+              >
+                Vol:
+                {{
+                  formatCompactNumber(
+                    resolveLegVolume(
+                      entry.raw.latest_vol_ca,
+                      entry.raw.league,
+                      entry.itemC.id,
+                      entry.itemA.id,
+                    )!,
+                  )
+                }}
+              </span>
+            </div>
           </div>
         </footer>
       </article>
@@ -852,9 +955,22 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-.leg-gold-line {
+.leg-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 10.5px;
+}
+
+.leg-gold-line {
   color: var(--accent-gold);
+}
+
+.leg-vol-line {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .leg-pair {
