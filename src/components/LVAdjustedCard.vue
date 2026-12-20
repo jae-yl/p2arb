@@ -6,7 +6,14 @@ import {
   type AdjustedLeg,
   type LVAdjustedOpportunity,
 } from '@/utils/lvAdjustedArbitrage'
-import { formatCompactNumber, formatInteger, formatRate } from '@/utils/itemFormatter'
+import {
+  computeTransactionGoldFee,
+  formatCompactNumber,
+  formatGold,
+  formatInteger,
+  formatRate,
+  getItemGoldFee,
+} from '@/utils/itemFormatter'
 
 const props = defineProps<{
   entry: LVAdjustedOpportunity
@@ -66,6 +73,8 @@ const parsedLegs = computed(() =>
       effectiveRate !== null && adjustedLeg.leg.rate > 0
         ? ((effectiveRate - adjustedLeg.leg.rate) / adjustedLeg.leg.rate) * 100
         : null
+    const baseGoldFee = getItemGoldFee(adjustedLeg.leg.toItem.id)
+    const lotGoldFee = valid ? computeTransactionGoldFee(adjustedLeg.leg.toItem.id, get!) : null
 
     return {
       adjustedLeg,
@@ -75,6 +84,8 @@ const parsedLegs = computed(() =>
       valid,
       effectiveRate,
       slippagePercent,
+      baseGoldFee,
+      lotGoldFee,
     }
   }),
 )
@@ -102,12 +113,22 @@ const evaluation = computed(() => {
     { give: l2.give!, get: l2.get! },
   ])
 
+  const gold1 = computeTransactionGoldFee(props.entry.opportunity.legs[0].toItem.id, sim.receivedB)
+  const gold2 = computeTransactionGoldFee(props.entry.opportunity.legs[1].toItem.id, sim.receivedC)
+  const gold3 = computeTransactionGoldFee(props.entry.opportunity.legs[2].toItem.id, sim.receivedA)
+  const totalGold =
+    gold1 !== null && gold2 !== null && gold3 !== null ? gold1 + gold2 + gold3 : null
+
   return {
     multiplier,
     profitPercent,
     roundingDragPercent,
     survives: profitPercent > 0,
     sim,
+    gold1,
+    gold2,
+    gold3,
+    totalGold,
   }
 })
 
@@ -282,6 +303,11 @@ function resetLocalEdits() {
             </span>
           </template>
         </div>
+
+        <div v-if="item.valid && item.baseGoldFee !== null" class="leg-gold mono tabular-nums">
+          <span>Gold/lot: <strong>{{ formatGold(item.lotGoldFee ?? 0) }}</strong></span>
+          <span class="gold-unit">{{ formatGold(item.baseGoldFee) }}/u</span>
+        </div>
       </div>
     </div>
 
@@ -321,6 +347,14 @@ function resetLocalEdits() {
           {{ evaluation.sim.netProfitA > 0 ? '+' : '' }}{{ formatInteger(evaluation.sim.netProfitA) }}
           {{ entry.opportunity.startItem.shortName }}
           ({{ formatSignedPercent(evaluation.sim.discreteReturnPercent) }} realized)
+        </span>
+
+        <span
+          v-if="evaluation.totalGold !== null"
+          class="sim-gold mono tabular-nums"
+          :title="`Leg 1: ${formatGold(evaluation.gold1!)} · Leg 2: ${formatGold(evaluation.gold2!)} · Leg 3: ${formatGold(evaluation.gold3!)}`"
+        >
+          Gold: {{ formatGold(evaluation.totalGold) }}
         </span>
 
         <span
@@ -653,6 +687,27 @@ function resetLocalEdits() {
 
 .invalid-msg {
   color: var(--accent-red);
+}
+
+.leg-gold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--accent-gold);
+}
+
+.gold-unit {
+  color: var(--text-muted);
+}
+
+.sim-gold {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  font-weight: 700;
 }
 
 .sim-footer {

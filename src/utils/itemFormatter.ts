@@ -1,3 +1,4 @@
+import poe2GoldFeesJson from '@/data/poe2GoldFees.json'
 import poe2ItemNamesJson from '@/data/poe2ItemNames.json'
 import type { CurrencyExchangeMarket, EnrichedMarket, FormattedItem, ItemCategory } from '@/types/markets'
 
@@ -6,6 +7,30 @@ import type { CurrencyExchangeMarket, EnrichedMarket, FormattedItem, ItemCategor
  * (extracted from RePoE PoE2 base_items across all Currency Exchange item classes).
  */
 export const POE2_ITEM_NAMES: Readonly<Record<string, string>> = poe2ItemNamesJson
+
+/**
+ * In-memory O(1) lookup table mapping PoE2 internal Metadata IDs to their Currency Exchange
+ * base Gold fee per unit received (extracted from PoE2DB Currency_Exchange).
+ */
+export const POE2_GOLD_FEES: Readonly<Record<string, number>> = poe2GoldFeesJson
+
+export function getItemGoldFee(metadataId: string): number | null {
+  const fee = POE2_GOLD_FEES[metadataId]
+  return typeof fee === 'number' && Number.isFinite(fee) ? fee : null
+}
+
+/**
+ * Expected Currency Exchange gold fee for receiving `unitsReceived` of `receivedItemId`.
+ * Formula: baseGoldFee(receivedItem) * unitsReceived.
+ */
+export function computeTransactionGoldFee(
+  receivedItemId: string,
+  unitsReceived: number,
+): number | null {
+  const baseFee = getItemGoldFee(receivedItemId)
+  if (baseFee === null || !Number.isFinite(unitsReceived) || unitsReceived < 0) return null
+  return Math.round(baseFee * unitsReceived)
+}
 
 /** Compact display aliases for frequently traded core currencies */
 const SHORT_NAME_OVERRIDES: Record<string, string> = {
@@ -181,6 +206,13 @@ export function formatCompactNumber(value: number): string {
     return `${(value / 1_000).toFixed(1)}k`
   }
   return formatInteger(value)
+}
+
+export function formatGold(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(2)}M g`
+  }
+  return `${formatInteger(Math.round(value))} g`
 }
 
 export function formatRate(rate: number): string {

@@ -4,7 +4,13 @@ import ItemTooltip from '@/components/ItemTooltip.vue'
 import type { LegOverrideInput } from '@/stores/markets'
 import type { ArbitrageLeg, ArbitrageOpportunity } from '@/types/markets'
 import { STALE_DRIFT_FACTOR } from '@/utils/arbitrageFinder'
-import { formatCompactNumber, formatRate } from '@/utils/itemFormatter'
+import {
+  computeTransactionGoldFee,
+  formatCompactNumber,
+  formatGold,
+  formatRate,
+  getItemGoldFee,
+} from '@/utils/itemFormatter'
 
 const props = defineProps<{
   opportunity: ArbitrageOpportunity
@@ -76,6 +82,8 @@ const parsedLegs = computed(() => {
     const valid = give !== null && get !== null
     const liveRate = valid ? get / give : null
     const isVerifiedOrDirty = leg.isLiveOverride || draft.dirty
+    const baseGoldFee = getItemGoldFee(leg.toItem.id)
+    const txGoldFee = valid ? computeTransactionGoldFee(leg.toItem.id, get!) : null
     return {
       leg,
       draft,
@@ -84,6 +92,8 @@ const parsedLegs = computed(() => {
       valid,
       liveRate,
       isVerifiedOrDirty,
+      baseGoldFee,
+      txGoldFee,
     }
   })
 })
@@ -113,6 +123,14 @@ const liveEvaluation = computed(() => {
   const afterStep2 = afterStep1 * r2
   const afterStep3 = afterStep2 * r3
 
+  const step1Gold = computeTransactionGoldFee(props.opportunity.legs[0].toItem.id, afterStep1)
+  const step2Gold = computeTransactionGoldFee(props.opportunity.legs[1].toItem.id, afterStep2)
+  const step3Gold = computeTransactionGoldFee(props.opportunity.legs[2].toItem.id, afterStep3)
+  const totalGold =
+    step1Gold !== null && step2Gold !== null && step3Gold !== null
+      ? step1Gold + step2Gold + step3Gold
+      : null
+
   return {
     multiplier,
     profitPercent,
@@ -123,6 +141,10 @@ const liveEvaluation = computed(() => {
     afterStep1,
     afterStep2,
     afterStep3,
+    step1Gold,
+    step2Gold,
+    step3Gold,
+    totalGold,
   }
 })
 
@@ -378,6 +400,11 @@ const breakEvenPercent = computed(() => {
               <span class="meta-vol">Vol: {{ formatCompactNumber(item.leg.minLegVolume) }}</span>
             </template>
           </div>
+
+          <div v-if="item.valid && item.baseGoldFee !== null" class="leg-gold mono tabular-nums">
+            <span>Gold fee: <strong>{{ formatGold(item.txGoldFee ?? 0) }}</strong></span>
+            <span class="gold-unit">{{ formatGold(item.baseGoldFee) }}/unit</span>
+          </div>
         </div>
       </div>
 
@@ -413,6 +440,18 @@ const breakEvenPercent = computed(() => {
             → {{ formatRate(liveEvaluation.afterStep1) }} {{ opportunity.legs[1].fromItem.shortName }}
             → {{ formatRate(liveEvaluation.afterStep2) }} {{ opportunity.legs[2].fromItem.shortName }}
             → <strong>{{ formatRate(liveEvaluation.afterStep3) }} {{ opportunity.legs[2].toItem.shortName }}</strong>
+          </div>
+
+          <div v-if="liveEvaluation.totalGold !== null" class="gold-walkthrough mono tabular-nums">
+            <span class="gold-total">
+              Est. Gold ({{ formatRate(liveEvaluation.sampleStart) }}
+              {{ opportunity.legs[0].fromItem.shortName }}):
+              <strong>{{ formatGold(liveEvaluation.totalGold) }}</strong>
+            </span>
+            <span class="gold-breakdown">
+              ({{ formatGold(liveEvaluation.step1Gold!) }} + {{ formatGold(liveEvaluation.step2Gold!) }}
+              + {{ formatGold(liveEvaluation.step3Gold!) }})
+            </span>
           </div>
         </div>
 
@@ -842,6 +881,35 @@ const breakEvenPercent = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.leg-gold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 11px;
+  color: var(--accent-gold);
+}
+
+.gold-unit {
+  color: var(--text-muted);
+}
+
+.gold-walkthrough {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--accent-gold);
+}
+
+.gold-breakdown {
   font-size: 11px;
   color: var(--text-muted);
 }

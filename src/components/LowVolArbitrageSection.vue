@@ -9,11 +9,14 @@ import {
 } from '@/services/lowVolArbitrage'
 import { ALL_LEAGUES, type LeagueSummary } from '@/stores/markets'
 import {
+  computeTransactionGoldFee,
   formatCompactNumber,
+  formatGold,
   formatInteger,
   formatItemMetadata,
   formatLocalTime,
   formatRate,
+  getItemGoldFee,
 } from '@/utils/itemFormatter'
 
 const props = defineProps<{
@@ -99,6 +102,15 @@ function formatRatioPair(rate: number | null): string {
   if (rate === null || !Number.isFinite(rate) || rate <= 0) return '—'
   if (rate >= 1) return `1 : ${formatRate(rate)}`
   return `${formatRate(1 / rate)} : 1`
+}
+
+function legUnitGoldLabel(receivedItemId: string, rate: number | null): string {
+  const base = getItemGoldFee(receivedItemId)
+  if (base === null) return ''
+  if (rate === null || !Number.isFinite(rate) || rate <= 0) return `${formatGold(base)}/u`
+  const unitsReceived = rate >= 1 ? rate : 1
+  const txGold = computeTransactionGoldFee(receivedItemId, unitsReceived)
+  return txGold !== null ? `${formatGold(txGold)} (${formatGold(base)}/u)` : `${formatGold(base)}/u`
 }
 
 function formatTimestampShort(unixSeconds: number): string {
@@ -394,33 +406,57 @@ onBeforeUnmount(() => {
         <!-- Latest Leg Ratios -->
         <footer class="legs-footer">
           <div class="leg-chip">
-            <span class="leg-pair">
-              <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
-              <span> → </span>
-              <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
-            </span>
-            <span class="leg-rate mono tabular-nums">
-              {{ formatRatioPair(entry.raw.latest_rate_ab) }}
-            </span>
-          </div>
-          <div class="leg-chip">
-            <span class="leg-pair">
-              <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
-              <span> → </span>
-              <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
-            </span>
-            <span class="leg-rate mono tabular-nums">
-              {{ formatRatioPair(entry.raw.latest_rate_bc) }}
+            <div class="leg-chip-row">
+              <span class="leg-pair">
+                <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
+                <span> → </span>
+                <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
+              </span>
+              <span class="leg-rate mono tabular-nums">
+                {{ formatRatioPair(entry.raw.latest_rate_ab) }}
+              </span>
+            </div>
+            <span
+              v-if="legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab)"
+              class="leg-gold-line mono tabular-nums"
+            >
+              Gold: {{ legUnitGoldLabel(entry.itemB.id, entry.raw.latest_rate_ab) }}
             </span>
           </div>
           <div class="leg-chip">
-            <span class="leg-pair">
-              <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
-              <span> → </span>
-              <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
+            <div class="leg-chip-row">
+              <span class="leg-pair">
+                <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
+                <span> → </span>
+                <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
+              </span>
+              <span class="leg-rate mono tabular-nums">
+                {{ formatRatioPair(entry.raw.latest_rate_bc) }}
+              </span>
+            </div>
+            <span
+              v-if="legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc)"
+              class="leg-gold-line mono tabular-nums"
+            >
+              Gold: {{ legUnitGoldLabel(entry.itemC.id, entry.raw.latest_rate_bc) }}
             </span>
-            <span class="leg-rate mono tabular-nums">
-              {{ formatRatioPair(entry.raw.latest_rate_ca) }}
+          </div>
+          <div class="leg-chip">
+            <div class="leg-chip-row">
+              <span class="leg-pair">
+                <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
+                <span> → </span>
+                <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
+              </span>
+              <span class="leg-rate mono tabular-nums">
+                {{ formatRatioPair(entry.raw.latest_rate_ca) }}
+              </span>
+            </div>
+            <span
+              v-if="legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca)"
+              class="leg-gold-line mono tabular-nums"
+            >
+              Gold: {{ legUnitGoldLabel(entry.itemA.id, entry.raw.latest_rate_ca) }}
             </span>
           </div>
         </footer>
@@ -801,13 +837,24 @@ onBeforeUnmount(() => {
 
 .leg-chip {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   background: rgba(148, 163, 184, 0.06);
   font-size: 12px;
+}
+
+.leg-chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.leg-gold-line {
+  font-size: 10.5px;
+  color: var(--accent-gold);
 }
 
 .leg-pair {
