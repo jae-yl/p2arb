@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ItemTooltip from '@/components/ItemTooltip.vue'
 import type { PriceHistoryRow, TrackedCurrencyMeta } from '@/services/priceHistory'
 import { formatCompactNumber, formatRate } from '@/utils/itemFormatter'
 
@@ -196,9 +197,9 @@ function onPointerLeave() {
     <header class="chart-header">
       <div class="pair-heading">
         <h3 class="pair-title">
-          <span>{{ fromCurrency.shortName }}</span>
+          <ItemTooltip :item-id="fromCurrency.metadataId">{{ fromCurrency.name }}</ItemTooltip>
           <span class="pair-arrow">→</span>
-          <span>{{ toCurrency.shortName }}</span>
+          <ItemTooltip :item-id="toCurrency.metadataId">{{ toCurrency.name }}</ItemTooltip>
         </h3>
         <span class="pair-sub">
           <template v-if="isInvertedDisplay">

@@ -1,112 +1,45 @@
+import poe2ItemNamesJson from '@/data/poe2ItemNames.json'
 import type { CurrencyExchangeMarket, EnrichedMarket, FormattedItem, ItemCategory } from '@/types/markets'
 
-const KNOWN_ITEM_NAMES: Record<string, { name: string; shortName: string }> = {
-  'Metadata/Items/Currency/CurrencyAddModToRare': { name: 'Exalted Orb', shortName: 'Exalted' },
-  'Metadata/Items/Currency/CurrencyAddModToRare2': {
-    name: 'Greater Exalted Orb',
-    shortName: 'Greater Ex',
-  },
-  'Metadata/Items/Currency/CurrencyAddModToRare3': {
-    name: 'Perfect Exalted Orb',
-    shortName: 'Perfect Ex',
-  },
-  'Metadata/Items/Currency/CurrencyModValues': { name: 'Divine Orb', shortName: 'Divine' },
-  'Metadata/Items/Currency/CurrencyRerollRare': { name: 'Chaos Orb', shortName: 'Chaos' },
-  'Metadata/Items/Currency/CurrencyRerollRare2': {
-    name: 'Greater Chaos Orb',
-    shortName: 'Greater Chaos',
-  },
-  'Metadata/Items/Currency/CurrencyRerollRare3': {
-    name: 'Perfect Chaos Orb',
-    shortName: 'Perfect Chaos',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare': { name: 'Regal Orb', shortName: 'Regal' },
-  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare2': {
-    name: 'Greater Regal Orb',
-    shortName: 'Greater Regal',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare3': {
-    name: 'Perfect Regal Orb',
-    shortName: 'Perfect Regal',
-  },
-  'Metadata/Items/Currency/CurrencyAddModToMagic': {
-    name: 'Orb of Augmentation',
-    shortName: 'Augmentation',
-  },
-  'Metadata/Items/Currency/CurrencyAddModToMagic2': {
-    name: 'Greater Orb of Augmentation',
-    shortName: 'Greater Aug',
-  },
-  'Metadata/Items/Currency/CurrencyAddModToMagic3': {
-    name: 'Perfect Orb of Augmentation',
-    shortName: 'Perfect Aug',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeToMagic': {
-    name: 'Orb of Transmutation',
-    shortName: 'Transmutation',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeToMagic2': {
-    name: 'Greater Orb of Transmutation',
-    shortName: 'Greater Transmute',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeToMagic3': {
-    name: 'Perfect Orb of Transmutation',
-    shortName: 'Perfect Transmute',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeToRare': {
-    name: 'Orb of Alchemy',
-    shortName: 'Alchemy',
-  },
-  'Metadata/Items/Currency/CurrencyUpgradeRandomly': {
-    name: 'Orb of Chance',
-    shortName: 'Chance',
-  },
-  'Metadata/Items/Currency/CurrencyCorrupt': { name: 'Vaal Orb', shortName: 'Vaal' },
-  'Metadata/Items/Currency/CurrencyRemoveMod': { name: 'Orb of Annulment', shortName: 'Annul' },
-  'Metadata/Items/Currency/CurrencyDuplicate': {
-    name: 'Mirror of Kalandra',
-    shortName: 'Mirror',
-  },
-  'Metadata/Items/Currency/CurrencyIdentification': {
-    name: 'Scroll of Wisdom',
-    shortName: 'Wisdom',
-  },
-  'Metadata/Items/Currency/CurrencyArmourQuality': {
-    name: "Armourer's Scrap",
-    shortName: "Armourer's",
-  },
-  'Metadata/Items/Currency/CurrencyWeaponQuality': {
-    name: "Blacksmith's Whetstone",
-    shortName: 'Whetstone',
-  },
-  'Metadata/Items/Currency/CurrencyGemQuality': {
-    name: "Gemcutter's Prism",
-    shortName: 'GCP',
-  },
-  'Metadata/Items/Currency/CurrencyFlaskQuality': {
-    name: "Glassblower's Bauble",
-    shortName: 'Bauble',
-  },
-  'Metadata/Items/Currency/CurrencyMagicQuality': {
-    name: "Arcanist's Etcher",
-    shortName: 'Etcher',
-  },
-  'Metadata/Items/Currency/CurrencyAddEquipmentSocket': {
-    name: "Artificer's Orb",
-    shortName: "Artificer's",
-  },
-  'Metadata/Items/Currency/CurrencyAddSkillGemSocket3': {
-    name: "Lesser Jeweller's Orb",
-    shortName: "Lesser Jeweller's",
-  },
-  'Metadata/Items/Currency/CurrencyAddSkillGemSocket4': {
-    name: "Greater Jeweller's Orb",
-    shortName: "Greater Jeweller's",
-  },
-  'Metadata/Items/Currency/CurrencyAddSkillGemSocket5': {
-    name: "Perfect Jeweller's Orb",
-    shortName: "Perfect Jeweller's",
-  },
+/**
+ * In-memory O(1) lookup table mapping PoE2 internal Metadata IDs to their official in-game names
+ * (extracted from RePoE PoE2 base_items across all Currency Exchange item classes).
+ */
+export const POE2_ITEM_NAMES: Readonly<Record<string, string>> = poe2ItemNamesJson
+
+/** Compact display aliases for frequently traded core currencies */
+const SHORT_NAME_OVERRIDES: Record<string, string> = {
+  'Metadata/Items/Currency/CurrencyAddModToRare': 'Exalted',
+  'Metadata/Items/Currency/CurrencyAddModToRare2': 'Greater Ex',
+  'Metadata/Items/Currency/CurrencyAddModToRare3': 'Perfect Ex',
+  'Metadata/Items/Currency/CurrencyModValues': 'Divine',
+  'Metadata/Items/Currency/CurrencyRerollRare': 'Chaos',
+  'Metadata/Items/Currency/CurrencyRerollRare2': 'Greater Chaos',
+  'Metadata/Items/Currency/CurrencyRerollRare3': 'Perfect Chaos',
+  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare': 'Regal',
+  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare2': 'Greater Regal',
+  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare3': 'Perfect Regal',
+  'Metadata/Items/Currency/CurrencyAddModToMagic': 'Augmentation',
+  'Metadata/Items/Currency/CurrencyAddModToMagic2': 'Greater Aug',
+  'Metadata/Items/Currency/CurrencyAddModToMagic3': 'Perfect Aug',
+  'Metadata/Items/Currency/CurrencyUpgradeToMagic': 'Transmutation',
+  'Metadata/Items/Currency/CurrencyUpgradeToMagic2': 'Greater Transmute',
+  'Metadata/Items/Currency/CurrencyUpgradeToMagic3': 'Perfect Transmute',
+  'Metadata/Items/Currency/CurrencyUpgradeToRare': 'Alchemy',
+  'Metadata/Items/Currency/CurrencyUpgradeRandomly': 'Chance',
+  'Metadata/Items/Currency/CurrencyCorrupt': 'Vaal',
+  'Metadata/Items/Currency/CurrencyRemoveMod': 'Annul',
+  'Metadata/Items/Currency/CurrencyDuplicate': 'Mirror',
+  'Metadata/Items/Currency/CurrencyIdentification': 'Wisdom',
+  'Metadata/Items/Currency/CurrencyArmourQuality': "Armourer's",
+  'Metadata/Items/Currency/CurrencyWeaponQuality': 'Whetstone',
+  'Metadata/Items/Currency/CurrencyGemQuality': 'GCP',
+  'Metadata/Items/Currency/CurrencyFlaskQuality': 'Bauble',
+  'Metadata/Items/Currency/CurrencyMagicQuality': 'Etcher',
+  'Metadata/Items/Currency/CurrencyAddEquipmentSocket': "Artificer's",
+  'Metadata/Items/Currency/CurrencyAddSkillGemSocket3': "Lesser Jeweller's",
+  'Metadata/Items/Currency/CurrencyAddSkillGemSocket4': "Greater Jeweller's",
+  'Metadata/Items/Currency/CurrencyAddSkillGemSocket5': "Perfect Jeweller's",
 }
 
 const itemCache = new Map<string, FormattedItem>()
@@ -114,7 +47,9 @@ const itemCache = new Map<string, FormattedItem>()
 function detectCategory(metadataId: string): ItemCategory {
   if (
     metadataId.includes('/Pinnacle/') ||
+    metadataId.includes('/MapFragments/') ||
     metadataId.includes('PinnacleKey') ||
+    metadataId.includes('Breachstone') ||
     metadataId.endsWith('Key')
   ) {
     return 'Keys & Boss'
@@ -148,25 +83,15 @@ export function formatItemMetadata(metadataId: string): FormattedItem {
   if (cached) return cached
 
   const category = detectCategory(metadataId)
-  const known = KNOWN_ITEM_NAMES[metadataId]
-  if (known) {
-    const formatted: FormattedItem = {
-      id: metadataId,
-      name: known.name,
-      shortName: known.shortName,
-      category,
-    }
-    itemCache.set(metadataId, formatted)
-    return formatted
-  }
+  const officialName = POE2_ITEM_NAMES[metadataId]
+  const name =
+    officialName ?? humanizeSlug(metadataId.split('/').pop() ?? metadataId)
+  const shortName = SHORT_NAME_OVERRIDES[metadataId] ?? name
 
-  const segments = metadataId.split('/')
-  const rawSlug = segments[segments.length - 1] ?? metadataId
-  const name = humanizeSlug(rawSlug)
   const formatted: FormattedItem = {
     id: metadataId,
     name,
-    shortName: name,
+    shortName,
     category,
   }
   itemCache.set(metadataId, formatted)

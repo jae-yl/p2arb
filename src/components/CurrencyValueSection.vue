@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CurrencyValueChart from '@/components/CurrencyValueChart.vue'
+import ItemTooltip from '@/components/ItemTooltip.vue'
 import {
   fetchPriceHistory,
   ONE_WEEK_HOURS,
@@ -208,7 +209,9 @@ onBeforeUnmount(() => {
             <span class="rank-badge mono tabular-nums">#{{ item.rank }}</span>
             <span class="currency-dot" :style="{ backgroundColor: item.fundamental.color }" />
             <div>
-              <h3 class="currency-name">{{ item.meta.name }}</h3>
+              <h3 class="currency-name">
+                <ItemTooltip :item-id="item.meta.metadataId">{{ item.meta.name }}</ItemTooltip>
+              </h3>
               <span class="sink-subtitle">
                 {{ item.fundamental.sinkType }} · Demand: {{ item.fundamental.demandTrajectory }}
               </span>

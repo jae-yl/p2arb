@@ -2,17 +2,48 @@ export type TrackedCurrencyKey = 'divine' | 'exalted' | 'chaos' | 'regal' | 'alc
 
 export interface TrackedCurrencyMeta {
   key: TrackedCurrencyKey
+  metadataId: string
   name: string
   shortName: string
 }
 
 export const TRACKED_CURRENCIES: TrackedCurrencyMeta[] = [
-  { key: 'divine', name: 'Divine Orb', shortName: 'Divine' },
-  { key: 'chaos', name: 'Chaos Orb', shortName: 'Chaos' },
-  { key: 'exalted', name: 'Exalted Orb', shortName: 'Exalted' },
-  { key: 'chance', name: 'Orb of Chance', shortName: 'Chance' },
-  { key: 'alchemy', name: 'Orb of Alchemy', shortName: 'Alchemy' },
-  { key: 'regal', name: 'Regal Orb', shortName: 'Regal' },
+  {
+    key: 'divine',
+    metadataId: 'Metadata/Items/Currency/CurrencyModValues',
+    name: 'Divine Orb',
+    shortName: 'Divine',
+  },
+  {
+    key: 'chaos',
+    metadataId: 'Metadata/Items/Currency/CurrencyRerollRare',
+    name: 'Chaos Orb',
+    shortName: 'Chaos',
+  },
+  {
+    key: 'exalted',
+    metadataId: 'Metadata/Items/Currency/CurrencyAddModToRare',
+    name: 'Exalted Orb',
+    shortName: 'Exalted',
+  },
+  {
+    key: 'chance',
+    metadataId: 'Metadata/Items/Currency/CurrencyUpgradeRandomly',
+    name: 'Orb of Chance',
+    shortName: 'Chance',
+  },
+  {
+    key: 'alchemy',
+    metadataId: 'Metadata/Items/Currency/CurrencyUpgradeToRare',
+    name: 'Orb of Alchemy',
+    shortName: 'Alchemy',
+  },
+  {
+    key: 'regal',
+    metadataId: 'Metadata/Items/Currency/CurrencyUpgradeMagicToRare',
+    name: 'Regal Orb',
+    shortName: 'Regal',
+  },
 ]
 
 export const TRACKED_CURRENCY_MAP: Record<TrackedCurrencyKey, TrackedCurrencyMeta> =

@@ -394,19 +394,31 @@ onBeforeUnmount(() => {
         <!-- Latest Leg Ratios -->
         <footer class="legs-footer">
           <div class="leg-chip">
-            <span class="leg-pair">{{ entry.itemA.shortName }} → {{ entry.itemB.shortName }}</span>
+            <span class="leg-pair">
+              <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
+              <span> → </span>
+              <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
+            </span>
             <span class="leg-rate mono tabular-nums">
               {{ formatRatioPair(entry.raw.latest_rate_ab) }}
             </span>
           </div>
           <div class="leg-chip">
-            <span class="leg-pair">{{ entry.itemB.shortName }} → {{ entry.itemC.shortName }}</span>
+            <span class="leg-pair">
+              <ItemTooltip :item-id="entry.itemB.id">{{ entry.itemB.name }}</ItemTooltip>
+              <span> → </span>
+              <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
+            </span>
             <span class="leg-rate mono tabular-nums">
               {{ formatRatioPair(entry.raw.latest_rate_bc) }}
             </span>
           </div>
           <div class="leg-chip">
-            <span class="leg-pair">{{ entry.itemC.shortName }} → {{ entry.itemA.shortName }}</span>
+            <span class="leg-pair">
+              <ItemTooltip :item-id="entry.itemC.id">{{ entry.itemC.name }}</ItemTooltip>
+              <span> → </span>
+              <ItemTooltip :item-id="entry.itemA.id">{{ entry.itemA.name }}</ItemTooltip>
+            </span>
             <span class="leg-rate mono tabular-nums">
               {{ formatRatioPair(entry.raw.latest_rate_ca) }}
             </span>

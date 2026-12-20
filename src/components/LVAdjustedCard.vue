@@ -214,7 +214,13 @@ function resetLocalEdits() {
         <div class="leg-top">
           <span class="leg-step">Leg {{ idx + 1 }}</span>
           <span class="leg-pair">
-            {{ item.adjustedLeg.leg.fromItem.shortName }} → {{ item.adjustedLeg.leg.toItem.shortName }}
+            <ItemTooltip :item-id="item.adjustedLeg.leg.fromItem.id">
+              {{ item.adjustedLeg.leg.fromItem.name }}
+            </ItemTooltip>
+            <span> → </span>
+            <ItemTooltip :item-id="item.adjustedLeg.leg.toItem.id">
+              {{ item.adjustedLeg.leg.toItem.name }}
+            </ItemTooltip>
           </span>
         </div>
 
