@@ -41,6 +41,22 @@ const CANONICAL_CURRENCY_ORDER = ['divine', 'chaos', 'exalted', 'chance', 'alche
 const CURRENCY_RANK = Object.fromEntries(CANONICAL_CURRENCY_ORDER.map((k, idx) => [k, idx]))
 const VALID_CURRENCY_KEYS = new Set(CANONICAL_CURRENCY_ORDER)
 
+const PERMANENT_LEAGUES = new Set([
+  'Standard',
+  'HC Standard',
+  'Early Access',
+  'HC Early Access',
+  'Hardcore',
+])
+
+function isCurrentMainLeague(league) {
+  if (!league || typeof league !== 'string') return false
+  if (PERMANENT_LEAGUES.has(league)) return false
+  if (/\(PL\d+\)/i.test(league)) return false
+  if (/^SSF\b/i.test(league)) return false
+  return true
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') ?? ''
   const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://jae-yl.github.io'
@@ -127,6 +143,7 @@ function findLowVolumeArbitrageByLeague(markets) {
   const byLeague = new Map()
 
   for (const market of markets) {
+    if (!isCurrentMainLeague(market.league)) continue
     const [baseId, quoteId] = market.market_pair ?? []
     if (!baseId || !quoteId || baseId === quoteId) continue
 
@@ -287,6 +304,7 @@ async function collectHourlyPrices(env) {
   )
 
   for (const market of snapshot.markets) {
+    if (!isCurrentMainLeague(market.league)) continue
     const [baseId, quoteId] = market.market_pair ?? []
     const baseKey = TRACKED_CURRENCIES[baseId]
     const quoteKey = TRACKED_CURRENCIES[quoteId]
@@ -442,7 +460,9 @@ async function handleHistory(request, env, baseHeaders) {
       .all(),
   ])
 
-  const leagues = (leaguesResult.results ?? []).map((row) => row.league).filter(Boolean)
+  const leagues = (leaguesResult.results ?? [])
+    .map((row) => row.league)
+    .filter((l) => isCurrentMainLeague(l))
 
   return new Response(
     JSON.stringify({
@@ -480,8 +500,11 @@ async function handleLowVolArbitrage(request, env, baseHeaders) {
     .bind(since)
     .all()
 
-  const leagues = (leaguesResult.results ?? []).map((row) => row.league).filter(Boolean)
-  const activeLeague = leagueParam || leagues[0] || null
+  const leagues = (leaguesResult.results ?? [])
+    .map((row) => row.league)
+    .filter((l) => isCurrentMainLeague(l))
+  const activeLeague =
+    (leagueParam && isCurrentMainLeague(leagueParam) ? leagueParam : null) || leagues[0] || null
 
   if (!activeLeague) {
     return new Response(

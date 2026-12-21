@@ -9,7 +9,7 @@ import {
 } from '@/services/priceHistory'
 import { ALL_LEAGUES, type LeagueSummary } from '@/stores/markets'
 import { analyzeCurrencyValues } from '@/utils/currencyValueAnalyzer'
-import { formatLocalTime } from '@/utils/itemFormatter'
+import { formatLocalTime, isCurrentMainLeague } from '@/utils/itemFormatter'
 
 const props = defineProps<{
   appLeagues: LeagueSummary[]
@@ -72,10 +72,11 @@ async function loadData(leagueOverride?: string) {
 
     if (controller.signal.aborted) return
 
-    const leaguesFromDb =
+    const leaguesFromDb = (
       data.leagues && data.leagues.length > 0
         ? data.leagues
         : Array.from(new Set(data.rows.map((r) => r.league))).sort()
+    ).filter((l) => isCurrentMainLeague(l))
 
     dbLeagues.value = leaguesFromDb
     rows.value = data.rows

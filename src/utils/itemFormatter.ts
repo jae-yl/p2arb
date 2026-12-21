@@ -240,3 +240,23 @@ export function formatLocalTime(unixSeconds: number): string {
     second: '2-digit',
   })
 }
+
+const PERMANENT_LEAGUES = new Set([
+  'Standard',
+  'HC Standard',
+  'Early Access',
+  'HC Early Access',
+  'Hardcore',
+])
+
+/**
+ * Returns true only for the current main challenge leagues (e.g. Conquerors of Wraeclast
+ * and HC Conquerors of Wraeclast), excluding permanent realms and private leagues.
+ */
+export function isCurrentMainLeague(league: string): boolean {
+  if (!league) return false
+  if (PERMANENT_LEAGUES.has(league)) return false
+  if (/\(PL\d+\)/i.test(league)) return false
+  if (/^SSF\b/i.test(league)) return false
+  return true
+}

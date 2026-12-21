@@ -18,6 +18,7 @@ import {
   formatLocalTime,
   formatRate,
   getItemGoldFee,
+  isCurrentMainLeague,
 } from '@/utils/itemFormatter'
 
 const props = defineProps<{
@@ -173,7 +174,7 @@ async function loadLowVol(leagueOverride?: string) {
 
     if (controller.signal.aborted) return
 
-    dbLeagues.value = data.leagues ?? []
+    dbLeagues.value = (data.leagues ?? []).filter((l) => isCurrentMainLeague(l))
     snapshotTimestamps.value = data.snapshotTimestamps ?? []
     totalSnapshots.value = data.totalSnapshots ?? 0
     trades.value = data.trades ?? []

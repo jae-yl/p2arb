@@ -16,7 +16,7 @@ import type {
   SortField,
 } from '@/types/markets'
 import { findTriangularArbitrage, makeMarketKey } from '@/utils/arbitrageFinder'
-import { enrichMarket } from '@/utils/itemFormatter'
+import { enrichMarket, isCurrentMainLeague } from '@/utils/itemFormatter'
 
 export interface LeagueSummary {
   name: string
@@ -303,7 +303,9 @@ export const useMarketsStore = defineStore('markets', () => {
         liveOverrides.value = {}
       }
 
-      const enriched = result.data.markets.map(enrichMarket)
+      const enriched = result.data.markets
+        .filter((m) => isCurrentMainLeague(m.league))
+        .map(enrichMarket)
       rawMarkets.value = enriched
       nextChangeId.value = result.data.next_change_id
       snapshotTimestamp.value = result.requestedTimestamp
